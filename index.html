@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Auction Arena — Laptop Stage &amp; Phone Remotes</title>
+  <meta name="siteName" property="og:site_name" content="Football Auction Arena" />
+  <meta name="siteDescription" property="og:description" content="Run a football player auction, outbid rival clubs, and build your starting XI." />
+  <!-- Optional: set to e.g. https://your-project-default-rtdb.firebaseio.com for cross-device static hosting -->
+  <meta name="firebase-db-url" content="" />
+  <style>
+    :root {
+      --bg-deep: #060b14;
+      --bg-panel: #0d1626;
+      --bg-card: #111c30;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --rose: #f43f5e;
+      --violet: #8b5cf6;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 14% 8%, rgba(16, 185, 129, 0.15), transparent 36%),
+        radial-gradient(circle at 86% 6%, rgba(6, 182, 212, 0.13), transparent 35%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.08), transparent 42%),
+        var(--bg-deep);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+    button {
+      cursor: pointer; border: none; background: none;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { cursor: not-allowed; opacity: 0.42; }
+    .hidden { display: none !important; }
+
+    .shell { max-width: 1500px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .topbar, .panel {
+      background: rgba(13, 22, 38, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--emerald), #047857);
+      display: grid; place-items: center; font-size: 1.3rem;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+    .brand h1 {
+      font-size: 1.15rem; font-weight: 900;
+      background: linear-gradient(90deg, #fff, #a7f3d0, #fde68a);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .brand p { font-size: 0.74rem; color: var(--text-muted); }
+    .topbar-right, .room-bar, .field-row, .subtabs, .pills, .req-list { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 999px; font-size: 0.74rem; font-weight: 800; border: 1px solid var(--border-strong);
+      background: rgba(6, 11, 20, 0.7);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-live .status-dot { background: var(--emerald-light); box-shadow: 0 0 8px var(--emerald-light); }
+    .status-live { color: #a7f3d0; border-color: rgba(16, 185, 129, 0.5); }
+    .status-demo .status-dot { background: var(--amber-light); }
+    .status-demo { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+
+    .role-switch { display: flex; background: rgba(6, 11, 20, 0.8); border: 1px solid var(--border); border-radius: 11px; padding: 3px; gap: 3px; }
+    .role-btn { padding: 7px 13px; border-radius: 8px; font-size: 0.8rem; font-weight: 800; color: var(--text-muted); white-space: nowrap; }
+    .role-btn.active-stage { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .role-btn.active-remote { background: rgba(245, 158, 11, 0.25); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .input-box {
+      background: rgba(6, 11, 20, 0.88); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); padding: 8px 10px; font-size: 0.86rem; font-weight: 700; outline: none;
+    }
+    .input-box:focus { border-color: var(--emerald-light); }
+
+    .btn { padding: 8px 13px; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.8rem; }
+    .btn-emerald { background: linear-gradient(135deg, var(--emerald), #059669); color: #04130d; }
+    .btn-amber { background: linear-gradient(135deg, var(--amber), #d97706); color: #170d02; }
+    .btn-cyan-soft { background: rgba(6, 182, 212, 0.16); border: 1px solid rgba(6, 182, 212, 0.45); color: #67e8f9; }
+    .btn-amber-soft { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.42); color: #fde68a; }
+    .btn-secondary { background: rgba(148, 163, 184, 0.14); border: 1px solid var(--border-strong); }
+    .btn-danger-soft { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; }
+
+    .subtab { padding: 7px 14px; border-radius: 9px; font-size: 0.8rem; font-weight: 800; border: 1px solid var(--border); background: rgba(6, 11, 20, 0.65); color: var(--text-muted); }
+    .subtab.active { background: rgba(16, 185, 129, 0.2); border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+
+    .stage-grid, .match-grid { display: grid; grid-template-columns: 1.05fr 1.95fr; gap: 14px; align-items: start; }
+    @media (max-width: 1080px) { .stage-grid, .match-grid { grid-template-columns: 1fr; } }
+
+    .spotlight {
+      background: linear-gradient(160deg, rgba(17, 28, 48, 0.98), rgba(8, 15, 28, 0.98));
+      border: 1px solid rgba(52, 211, 153, 0.35); border-radius: var(--radius);
+      padding: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 9px;
+      position: relative; overflow: hidden;
+    }
+    .spotlight::before {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber));
+    }
+    .spotlight-name { font-size: 1.7rem; font-weight: 900; }
+    .timer-pill {
+      font-size: 0.82rem; font-weight: 900; padding: 4px 12px; border-radius: 999px;
+      background: rgba(6, 182, 212, 0.16); border: 1px solid rgba(6, 182, 212, 0.45); color: #67e8f9;
+    }
+    .timer-pill.urgent { background: rgba(244, 63, 94, 0.22); border-color: rgba(244, 63, 94, 0.65); color: #fda4af; }
+
+    .bid-banner {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(6, 11, 20, 0.72); border: 1px solid var(--border);
+    }
+    .bid-val { font-size: 1.4rem; font-weight: 900; color: var(--amber-light); }
+    .pill { font-size: 0.68rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); }
+    .pill-cat { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+    .pill-ovr { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .pill-league { background: rgba(6, 182, 212, 0.18); border: 1px solid rgba(6, 182, 212, 0.45); color: #67e8f9; }
+    .pill-out { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.48); color: #fcd34d; }
+    .pill-auto {
+      font-size: 0.56rem; padding: 1px 4px; border-radius: 999px; margin-left: 4px;
+      background: rgba(6, 182, 212, 0.2); border: 1px solid rgba(6, 182, 212, 0.45); color: #67e8f9;
+    }
+
+    .host-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .full-span { grid-column: 1 / -1; }
+    .teams-grid, .invite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .team-card, .invite-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .team-card.leader { border-color: rgba(251, 191, 36, 0.65); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25); }
+    .team-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .team-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .req-badge { font-size: 0.6rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; border: 1px solid rgba(245, 158, 11, 0.35); color: #cbd5e1; }
+    .req-badge.filled { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .slot { background: rgba(6, 11, 20, 0.55); border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; font-size: 0.68rem; }
+    .slot.filled { border-color: rgba(16, 185, 129, 0.32); background: rgba(16, 185, 129, 0.06); }
+
+    .pitch-mini {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.14), rgba(5, 150, 105, 0.06));
+      border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 10px; padding: 8px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-size: 0.64rem; text-align: center;
+    }
+    .pitch-chip {
+      background: rgba(6, 11, 20, 0.78); border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 6px; padding: 4px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pitch-chip.filled { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+
+    .remote-wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .inc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .inc-btn {
+      padding: 11px 6px; border-radius: 10px; font-weight: 900; font-size: 0.88rem;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7;
+    }
+    .stacked-bar { display: flex; height: 28px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border-strong); background: rgba(6, 11, 20, 0.85); margin-bottom: 12px; }
+    .stacked-seg { display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 900; color: #04130d; white-space: nowrap; overflow: hidden; }
+    .wheel-stage { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1 / 1; margin: 0 auto; }
+    .wheel-pointer {
+      position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+      border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid #fbbf24; z-index: 3;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7));
+    }
+    canvas#wheelCanvas { width: 100%; height: 100%; display: block; }
+    .log-wrap { max-height: 230px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+    th, td { padding: 8px 11px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.1); }
+    th { position: sticky; top: 0; background: #0d1626; font-size: 0.67rem; text-transform: uppercase; color: var(--text-muted); }
+
+    .lobby { display: grid; grid-template-columns: 1.2fr 1fr; max-width: 1070px; margin: 18px auto; padding: 0; overflow: hidden; }
+    .lobby-pitch {
+      display: grid; align-content: center; gap: 16px; min-height: 440px; padding: clamp(24px, 5vw, 56px);
+      background: #102c27; background-image: linear-gradient(90deg, #0c211e 8%, transparent 135%),
+        repeating-linear-gradient(90deg, transparent 0 62px, #c4ead508 62px 124px);
+    }
+    .lobby-title { font: 700 clamp(2.5rem, 6vw, 4.8rem)/0.94 Georgia, serif; letter-spacing: -0.06em; color: #f1f2dc; }
+    .lobby-actions { display: grid; align-content: center; gap: 18px; padding: clamp(20px, 4vw, 36px); }
+    .lobby-actions form { display: grid; gap: 10px; }
+    .lobby-actions form + form { border-top: 1px solid var(--border); padding-top: 18px; }
+    .lobby-code { text-transform: uppercase; letter-spacing: 0.2em; }
+    .room-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .room-share-content { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; }
+    @media (max-width: 720px) { .lobby { grid-template-columns: 1fr; } }
+
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: #132238; border: 1px solid var(--border-strong);
+      padding: 10px 15px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; opacity: 0;
+      transform: translateY(10px); transition: opacity 0.2s, transform 0.2s; z-index: 9999; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @keyframes slamFromLeft {
+      0% { opacity: 0; transform: translateX(-44px) scale(0.92); }
+      72% { opacity: 1; transform: translateX(4px) scale(1.03); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes slamFromRight {
+      0% { opacity: 0; transform: translateX(44px) scale(0.92); }
+      72% { opacity: 1; transform: translateX(-4px) scale(1.03); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes recoilHit {
+      0% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(-3px) scale(1.05); }
+      70% { transform: translateX(2px) scale(0.99); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    .slam-left { animation: slamFromLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .slam-right { animation: slamFromRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .recoil-glow {
+      animation: recoilHit 0.32s ease-out;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.65), 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+    .bonus-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .bonus-chip {
+      font-size: 0.7rem; font-weight: 900; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: rgba(6, 11, 20, 0.85);
+    }
+    .bonus-chem { border-color: rgba(6, 182, 212, 0.65); color: #67e8f9; }
+    .bonus-fit { border-color: rgba(245, 158, 11, 0.65); color: #fde68a; }
+    .bonus-lock { border-color: rgba(16, 185, 129, 0.75); color: #6ee7b7; }
+    .chem-highlight .pitch-chip.filled { border-color: rgba(6, 182, 212, 0.85); box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.35); }
+    body.compact-stage .pitch-mini, body.compact-stage .slots-grid { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .slam-left, .slam-right, .recoil-glow { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon"><svg viewBox="0 0 48 48" width="32" height="32" aria-label="Screaming football" role="img"><defs><linearGradient id="fbGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs><ellipse cx="24" cy="24" rx="19" ry="13" transform="rotate(-24 24 24)" fill="url(#fbGrad)" stroke="#1e293b" stroke-width="2.2"/><path d="M12 31l7-3M29 20l7-3" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="20" r="3.4" fill="#0f172a"/><circle cx="18.2" cy="19.1" r="1.1" fill="#fff"/><circle cx="28.5" cy="17.5" r="3.4" fill="#0f172a"/><circle cx="27.7" cy="16.6" r="1.1" fill="#fff"/><path d="M17 15.5l4.5 1.2M26 13.5l5-1.4" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/><ellipse cx="24.5" cy="27.5" rx="4.6" ry="6.2" transform="rotate(-18 24.5 27.5)" fill="#450a0a" stroke="#0f172a" stroke-width="1.8"/><path d="M22.5 31.5c1.5 1.8 3.6 1.5 4.6-.4" fill="#fb7185"/><path d="M6 12l4 2M40 8l-3 4M41 34l-4-1" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+        <div>
+          <h1>Football Auction Arena</h1>
+          <p>Static-host ready • League pools + (Clubs + 1) deck + Anti-snipe timer + Undo + Recap</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="syncBadge" class="status-badge status-demo">
+          <span class="status-dot"></span>
+          <span id="syncBadgeText">Checking host…</span>
+        </div>
+        <button id="pauseTimerBtn" class="btn btn-secondary" type="button">⏸ Pause Clock</button>
+        <button id="autoSellToggleBtn" class="btn btn-secondary" type="button">⏱ Auto-Sell: Off</button>
+        <button id="soundToggleBtn" class="btn btn-secondary" type="button">🔊 Sound On</button>
+        <div id="roleSwitch" class="role-switch hidden">
+          <button id="roleStageBtn" class="role-btn active-stage" type="button">💻 Laptop Stage</button>
+          <button id="roleRemoteBtn" class="role-btn" type="button">📱 Phone Remote</button>
+        </div>
+        <button id="homeBtn" class="btn btn-secondary hidden" type="button">Back to lobby</button>
+      </div>
+    </header>
+
+    <main id="lobbyView" class="lobby panel">
+      <div class="lobby-pitch">
+        <span class="pill pill-cat" style="width:fit-content;">Matchday / Auction lobby</span>
+        <h2 id="lobbyTitle" class="lobby-title" tabindex="-1">Build your starting XI.</h2>
+        <p style="color:#c2d9cf; max-width:34ch;">Choose your league, scale every category to <strong>Clubs + 1</strong> buffer, set your club name, and bid live with zero button lockups.</p>
+      </div>
+      <div class="lobby-actions">
+        <form id="createRoomForm">
+          <h3>Host an auction</h3>
+          <div class="field">
+            <label for="createClubNameInput">Club Name (Bidder Name)</label>
+            <input id="createClubNameInput" class="input-box" type="text" maxlength="32" placeholder="e.g. Mumbai United" />
+          </div>
+          <div id="lobbySettings">
+            <div id="auctionSettings" class="room-bar">
+              <div class="field">
+                <label for="teamsCountSelect">Clubs</label>
+                <select id="teamsCountSelect" class="input-box">
+                  <option value="2" selected>2 Clubs</option>
+                  <option value="3">3 Clubs</option>
+                  <option value="4">4 Clubs</option>
+                  <option value="5">5 Clubs</option>
+                  <option value="6">6 Clubs</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="leagueSelect">League</label>
+                <select id="leagueSelect" class="input-box">
+                  <option value="ALL" selected>All Leagues</option>
+                  <option value="UCL">Champions League (UCL)</option>
+                  <option value="LALIGA">La Liga</option>
+                  <option value="EPL">Premier League</option>
+                  <option value="SERIEA">Serie A</option>
+                  <option value="BUNDESLIGA">Bundesliga</option>
+                  <option value="LIGUE1">Ligue 1</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="budgetInput">Budget (₹)</label>
+                <input id="budgetInput" class="input-box" type="number" min="10" value="100" style="width:105px;" required />
+              </div>
+            </div>
+          </div>
+          <button id="createRoomBtn" class="btn btn-emerald" type="submit">Create Room</button>
+        </form>
+
+        <form id="joinRoomForm">
+          <h3>Join an auction</h3>
+          <div class="field">
+            <label for="joinClubNameInput">Club Name (Bidder Name)</label>
+            <input id="joinClubNameInput" class="input-box" type="text" maxlength="32" placeholder="e.g. Deccan Rovers" />
+          </div>
+          <div class="field">
+            <label for="roomCodeInput">Four-letter room code</label>
+            <input id="roomCodeInput" class="input-box lobby-code" type="text" maxlength="4" placeholder="ABCD" />
+          </div>
+          <button id="joinRoomBtn" class="btn btn-cyan-soft" type="submit">Join Room</button>
+        </form>
+        <p id="lobbyStatus" style="color:var(--text-muted); font-size:0.85rem;"></p>
+      </div>
+    </main>
+
+    <section id="roomPanel" class="panel hidden">
+      <div class="room-heading">
+        <h2 id="roomHeading" tabindex="-1">Room <strong id="roomCodeDisplay"></strong> <span id="roomLeagueBadge" class="pill pill-league">ALL</span></h2>
+        <div class="field-row">
+          <button id="copyRecapBtn" class="btn btn-cyan-soft" type="button">Copy Recap</button>
+          <button id="openBidderLinks" class="btn btn-amber-soft" type="button">Bidder Links</button>
+        </div>
+      </div>
+      <p id="roomHelp" style="color:var(--text-muted); margin-top:8px;"></p>
+      <div class="room-bar" style="margin-top:10px;">
+        <div class="field">
+          <label for="activeClubNameInput">Your Club / Bidder Name</label>
+          <div class="field-row">
+            <input id="activeClubNameInput" class="input-box" type="text" maxlength="32" placeholder="Club Name" />
+            <button id="saveClubNameBtn" class="btn btn-cyan-soft" type="button">Save Name</button>
+          </div>
+        </div>
+      </div>
+      <details id="roomShare" style="margin-top:12px;">
+        <summary style="cursor:pointer; font-weight:800; color:#a7f3d0;">Invite by link</summary>
+        <div class="room-share-content">
+          <img id="roomQr" alt="Room pass badge" width="112" height="112" style="border-radius:8px;" />
+          <div>
+            <button id="copyJoinLink" class="btn btn-secondary" type="button">Copy Join Link</button>
+          </div>
+        </div>
+      </details>
+      <div id="hostSettings" class="room-bar" style="margin-top:12px;">
+        <button id="resetAuctionBtn" class="btn btn-danger-soft" type="button">↺ Reset &amp; Shuffle</button>
+      </div>
+    </section>
+
+    <main id="stageView" class="hidden">
+      <div class="subtabs">
+        <button class="subtab active" data-stage-tab="board" type="button">Auction Board</button>
+        <button class="subtab" data-stage-tab="invites" type="button">Bidder Links</button>
+        <button class="subtab" data-stage-tab="wheel" type="button">Head-to-Head &amp; Wheel</button>
+      </div>
+      <section id="stageTabBoard">
+        <div class="stage-grid">
+          <div class="panel">
+            <div id="stageSpotlight" class="spotlight"></div>
+            <div style="margin-top:10px;">
+              <div class="inc-grid">
+                <button class="inc-btn" type="button" data-quick-bid="1">+1</button>
+                <button class="inc-btn" type="button" data-quick-bid="5">+5</button>
+                <button class="inc-btn" type="button" data-quick-bid="10">+10</button>
+                <button class="inc-btn" type="button" data-quick-bid="20">+20</button>
+              </div>
+            </div>
+            <div class="host-controls">
+              <button id="revealNextBtn" class="btn btn-emerald full-span" type="button">🎬 Reveal Next Blind Player</button>
+              <button id="sellHighestBtn" class="btn btn-amber" type="button">🔨 Sell to Highest Bidder</button>
+              <button id="markUnsoldBtn" class="btn btn-secondary" type="button">⏭ Mark Unsold / Skip</button>
+              <button id="undoSaleBtn" class="btn btn-danger-soft" type="button">↩ Undo Last Sale</button>
+              <button id="autoFillBtn" class="btn btn-cyan-soft" type="button">✨ Auto-Fill (&lt;90 OVR)</button>
+            </div>
+            <div style="margin-top:12px;">
+              <div class="pills" style="margin-bottom:6px;">
+                <span class="pill">Remaining Queue</span>
+                <span id="remainingCountPill" class="pill pill-cat">0 left</span>
+                <span id="unsoldCountPill" class="pill pill-out">0 unsold</span>
+              </div>
+              <div class="log-wrap">
+                <table>
+                  <thead><tr><th>#</th><th>Player</th><th>Pos</th><th>Event</th><th style="text-align:right;">₹</th></tr></thead>
+                  <tbody id="stageLogBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="stageTeamsGrid" class="teams-grid"></div>
+        </div>
+      </section>
+
+      <section id="stageTabInvites" class="hidden panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2>Phone Bidder Invite Links</h2>
+            <p id="inviteHelp" style="font-size:0.78rem; color:var(--text-muted);"></p>
+          </div>
+          <button id="copyRoomCodeBtn" class="btn btn-amber-soft" type="button">Copy Room Code</button>
+        </div>
+        <div id="invitesGrid" class="invite-grid"></div>
+      </section>
+
+      <section id="stageTabWheel" class="hidden">
+        <div class="match-grid">
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <h2>Head-to-Head Win Predictor (Side-Slam Reveal)</h2>
+              <div class="field-row">
+                <button id="replayRevealBtn" class="btn btn-emerald" type="button">⚡ Replay Side-Slam</button>
+                <button id="fastRevealBtn" class="btn btn-secondary" type="button">⏩ Fast Reveal: Off</button>
+                <button id="chemViewBtn" class="btn btn-cyan-soft" type="button">🔗 Chem View</button>
+                <button id="compactCardsBtn" class="btn btn-secondary" type="button">📱 Compact Cards</button>
+              </div>
+            </div>
+            <div id="matchdaySlamStage" class="bonus-strip"></div>
+            <div id="stackedOddsBar" class="stacked-bar"></div>
+            <table>
+              <thead><tr><th>Club</th><th>XI</th><th>Avg OVR</th><th>Chem</th><th>Strength</th><th style="text-align:right;">Win %</th></tr></thead>
+              <tbody id="oddsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="panel" style="text-align:center;">
+            <h2 style="margin-bottom:10px;">Synced Championship Wheel</h2>
+            <div class="wheel-stage">
+              <div class="wheel-pointer"></div>
+              <canvas id="wheelCanvas"></canvas>
+            </div>
+            <button id="spinWheelBtn" class="btn btn-amber" type="button" style="margin-top:12px; padding:11px 18px;">🎡 Spin &amp; Broadcast</button>
+            <div id="winnerBanner" class="pill pill-cat hidden" style="margin-top:10px; font-size:0.9rem;"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <main id="remoteView" class="hidden">
+      <div class="remote-wrap">
+        <div class="panel" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="remoteTeamSelect" style="font-size:0.75rem; font-weight:800; color:var(--text-muted);">Your Club Slot (Bidder)</label>
+            <span id="remoteBalance" style="font-size:1.25rem; font-weight:900; color:var(--emerald-light);">₹100</span>
+          </div>
+          <select id="remoteTeamSelect" class="input-box"></select>
+          <div id="remoteChecklist" class="req-list"></div>
+        </div>
+        <div id="remoteSpotlight" class="spotlight"></div>
+        <div class="panel" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="inc-grid">
+            <button class="inc-btn" type="button" data-quick-bid="1">+1</button>
+            <button class="inc-btn" type="button" data-quick-bid="5">+5</button>
+            <button class="inc-btn" type="button" data-quick-bid="10">+10</button>
+            <button class="inc-btn" type="button" data-quick-bid="20">+20</button>
+          </div>
+          <div class="field-row">
+            <input id="remoteCustomBid" class="input-box" type="number" min="1" placeholder="Custom ₹ bid" style="flex:1;" />
+            <button id="remotePlaceBidBtn" class="btn btn-emerald" type="button">Place Bid</button>
+          </div>
+          <button id="remoteOptOutBtn" class="btn btn-amber-soft" type="button">Opt Out of Current Player</button>
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:8px;">Your 11-Position Squad</h3>
+          <div id="remoteSquadGrid" class="slots-grid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const roomCodePattern = /^[A-Z]{4}$/;
+    const FIREBASE_DB_URL = (
+      window.FIREBASE_DB_URL ||
+      document.querySelector('meta[name="firebase-db-url"]')?.content ||
+      ''
+    ).replace(/\/+$/, '');
+
+    const CATEGORIES = ['GK', 'LB', 'CB1', 'CB2', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'ST', 'RW'];
+    const CATEGORY_ICONS = {
+      GK: '🧤', LB: '🛡️', CB1: '🧱', CB2: '🧱', RB: '🛡️',
+      CDM: '⚙️', CM: '🧠', CAM: '✨', LW: '⚡', ST: '🎯', RW: '⚡'
+    };
+    const PALETTE = [
+      { hex: '#10b981', light: '#34d399' }, { hex: '#06b6d4', light: '#22d3ee' },
+      { hex: '#f59e0b', light: '#fbbf24' }, { hex: '#8b5cf6', light: '#a78bfa' },
+      { hex: '#f43f5e', light: '#fb7185' }, { hex: '#3b82f6', light: '#60a5fa' }
+    ];
+
+    const MASTER_POOL = {
+      GK: [
+        { id: 'gk1', name: 'Thibaut Courtois', rating: 94, leagues: ['LALIGA', 'UCL'] },
+        { id: 'gk2', name: 'Alisson Becker', rating: 93, leagues: ['EPL', 'UCL'] },
+        { id: 'gk3', name: 'Gianluigi Donnarumma', rating: 91, leagues: ['LIGUE1', 'UCL'] },
+        { id: 'gk4', name: 'Emiliano Martínez', rating: 90, leagues: ['EPL'] }
+      ],
+      LB: [
+        { id: 'lb1', name: 'Alphonso Davies', rating: 91, leagues: ['BUNDESLIGA', 'UCL'] },
+        { id: 'lb2', name: 'Theo Hernández', rating: 91, leagues: ['SERIEA', 'UCL'] },
+        { id: 'lb3', name: 'Alejandro Grimaldo', rating: 90, leagues: ['BUNDESLIGA', 'UCL'] },
+        { id: 'lb4', name: 'Andrew Robertson', rating: 89, leagues: ['EPL', 'UCL'] }
+      ],
+      CB1: [
+        { id: 'cb1_1', name: 'Virgil van Dijk', rating: 94, leagues: ['EPL', 'UCL'] },
+        { id: 'cb1_2', name: 'Antonio Rüdiger', rating: 92, leagues: ['LALIGA', 'UCL'] },
+        { id: 'cb1_3', name: 'Alessandro Bastoni', rating: 91, leagues: ['SERIEA', 'UCL'] },
+        { id: 'cb1_4', name: 'Gabriel Magalhães', rating: 90, leagues: ['EPL', 'UCL'] }
+      ],
+      CB2: [
+        { id: 'cb2_1', name: 'William Saliba', rating: 93, leagues: ['EPL', 'UCL'] },
+        { id: 'cb2_2', name: 'Rúben Dias', rating: 92, leagues: ['EPL', 'UCL'] },
+        { id: 'cb2_3', name: 'Marquinhos', rating: 90, leagues: ['LIGUE1', 'UCL'] },
+        { id: 'cb2_4', name: 'Éder Militão', rating: 90, leagues: ['LALIGA', 'UCL'] }
+      ],
+      RB: [
+        { id: 'rb1', name: 'Achraf Hakimi', rating: 92, leagues: ['LIGUE1', 'UCL'] },
+        { id: 'rb2', name: 'Trent Alexander-Arnold', rating: 91, leagues: ['EPL', 'UCL'] },
+        { id: 'rb3', name: 'Dani Carvajal', rating: 91, leagues: ['LALIGA', 'UCL'] },
+        { id: 'rb4', name: 'Jules Koundé', rating: 90, leagues: ['LALIGA', 'UCL'] }
+      ],
+      CDM: [
+        { id: 'cdm1', name: 'Rodri', rating: 95, leagues: ['EPL', 'UCL'] },
+        { id: 'cdm2', name: 'Declan Rice', rating: 92, leagues: ['EPL', 'UCL'] },
+        { id: 'cdm3', name: 'Joshua Kimmich', rating: 91, leagues: ['BUNDESLIGA', 'UCL'] },
+        { id: 'cdm4', name: 'Aurélien Tchouaméni', rating: 90, leagues: ['LALIGA', 'UCL'] }
+      ],
+      CM: [
+        { id: 'cm1', name: 'Federico Valverde', rating: 93, leagues: ['LALIGA', 'UCL'] },
+        { id: 'cm2', name: 'Pedri', rating: 92, leagues: ['LALIGA', 'UCL'] },
+        { id: 'cm3', name: 'Nicolò Barella', rating: 91, leagues: ['SERIEA', 'UCL'] },
+        { id: 'cm4', name: 'Vitinha', rating: 90, leagues: ['LIGUE1', 'UCL'] }
+      ],
+      CAM: [
+        { id: 'cam1', name: 'Jude Bellingham', rating: 95, leagues: ['LALIGA', 'UCL'] },
+        { id: 'cam2', name: 'Kevin De Bruyne', rating: 94, leagues: ['EPL', 'UCL'] },
+        { id: 'cam3', name: 'Florian Wirtz', rating: 92, leagues: ['BUNDESLIGA', 'UCL'] },
+        { id: 'cam4', name: 'Jamal Musiala', rating: 92, leagues: ['BUNDESLIGA', 'UCL'] }
+      ],
+      LW: [
+        { id: 'lw1', name: 'Kylian Mbappé', rating: 96, leagues: ['LALIGA', 'UCL'] },
+        { id: 'lw2', name: 'Vinícius Júnior', rating: 95, leagues: ['LALIGA', 'UCL'] },
+        { id: 'lw3', name: 'Khvicha Kvaratskhelia', rating: 91, leagues: ['SERIEA', 'UCL'] },
+        { id: 'lw4', name: 'Rafael Leão', rating: 90, leagues: ['SERIEA', 'UCL'] }
+      ],
+      ST: [
+        { id: 'st1', name: 'Erling Haaland', rating: 95, leagues: ['EPL', 'UCL'] },
+        { id: 'st2', name: 'Harry Kane', rating: 94, leagues: ['BUNDESLIGA', 'UCL'] },
+        { id: 'st3', name: 'Robert Lewandowski', rating: 92, leagues: ['LALIGA', 'UCL'] },
+        { id: 'st4', name: 'Lautaro Martínez', rating: 92, leagues: ['SERIEA', 'UCL'] }
+      ],
+      RW: [
+        { id: 'rw1', name: 'Lionel Messi', rating: 94, leagues: ['UCL'] },
+        { id: 'rw2', name: 'Mohamed Salah', rating: 94, leagues: ['EPL', 'UCL'] },
+        { id: 'rw3', name: 'Lamine Yamal', rating: 92, leagues: ['LALIGA', 'UCL'] },
+        { id: 'rw4', name: 'Bukayo Saka', rating: 92, leagues: ['EPL', 'UCL'] }
+      ]
+    };
+
+    const FILLER_POOL = {
+      GK: [{ name: 'Ederson', rating: 88, leagues: ['EPL'] }, { name: 'Mike Maignan', rating: 87, leagues: ['SERIEA'] }, { name: 'David Raya', rating: 84, leagues: ['EPL'] }],
+      LB: [{ name: 'Ferland Mendy', rating: 85, leagues: ['LALIGA'] }, { name: 'Alejandro Balde', rating: 84, leagues: ['LALIGA'] }, { name: 'Marc Cucurella', rating: 83, leagues: ['EPL'] }],
+      CB1: [{ name: 'Nico Schlotterbeck', rating: 84, leagues: ['BUNDESLIGA'] }, { name: 'Pau Torres', rating: 83, leagues: ['EPL'] }, { name: 'Lisandro Martínez', rating: 84, leagues: ['EPL'] }],
+      CB2: [{ name: 'John Stones', rating: 85, leagues: ['EPL'] }, { name: 'Manuel Akanji', rating: 84, leagues: ['EPL'] }, { name: 'Kim Min-jae', rating: 84, leagues: ['BUNDESLIGA'] }],
+      RB: [{ name: 'Ben White', rating: 84, leagues: ['EPL'] }, { name: 'Pedro Porro', rating: 83, leagues: ['EPL'] }, { name: 'Reece James', rating: 84, leagues: ['EPL'] }],
+      CDM: [{ name: 'Eduardo Camavinga', rating: 87, leagues: ['LALIGA'] }, { name: 'Martín Zubimendi', rating: 86, leagues: ['LALIGA'] }, { name: 'João Palhinha', rating: 85, leagues: ['BUNDESLIGA'] }],
+      CM: [{ name: 'Frenkie de Jong', rating: 87, leagues: ['LALIGA'] }, { name: 'Hakan Çalhanoğlu', rating: 86, leagues: ['SERIEA'] }, { name: 'Gavi', rating: 84, leagues: ['LALIGA'] }],
+      CAM: [{ name: 'Bruno Fernandes', rating: 87, leagues: ['EPL'] }, { name: 'Bernardo Silva', rating: 86, leagues: ['EPL'] }, { name: 'Dani Olmo', rating: 85, leagues: ['LALIGA'] }],
+      LW: [{ name: 'Bradley Barcola', rating: 85, leagues: ['LIGUE1'] }, { name: 'Gabriel Martinelli', rating: 84, leagues: ['EPL'] }, { name: 'Cody Gakpo', rating: 84, leagues: ['EPL'] }],
+      ST: [{ name: 'Julián Álvarez', rating: 86, leagues: ['LALIGA'] }, { name: 'Ollie Watkins', rating: 85, leagues: ['EPL'] }, { name: 'Dušan Vlahović', rating: 84, leagues: ['SERIEA'] }],
+      RW: [{ name: 'Phil Foden', rating: 88, leagues: ['EPL'] }, { name: 'Leroy Sané', rating: 85, leagues: ['BUNDESLIGA'] }, { name: 'Jarrod Bowen', rating: 83, leagues: ['EPL'] }]
+    };
+
+    function roomLink(origin, code) {
+      const u = new URL(origin + location.pathname);
+      if (code) u.searchParams.set('room', code);
+      return u;
+    }
+
+    function applyBidderAction(room, teamIdx, action) {
+      const team = room.teams[teamIdx];
+      if (!team || !room.revealed || !room.currentPlayer) return 'No active player on the block.';
+      if (action.clubName) team.name = String(action.clubName).trim().slice(0, 32) || team.name;
+      if (action.type === 'optOut') {
+        team.optedOut = Boolean(action.optedOut);
+        return '';
+      }
+      if (action.type === 'bid') {
+        if (team.optedOut) return 'You opted out of this player.';
+        const current = Number(room.currentBid ?? room.highestBid ?? 0);
+        const amount = Number(action.amount || 0);
+        if (amount <= current) return 'Bid must be higher than current bid.';
+        const remainingSlots = CATEGORIES.filter(c => !team.roster?.[c]).length;
+        const budgetReserve = Math.max(0, remainingSlots - 1);
+        if (amount > team.balance - budgetReserve) {
+          return `Keep ₹${budgetReserve} reserved for remaining XI slots.`;
+        }
+        const cat = room.currentPlayer.category;
+        if (team.roster && team.roster[cat]) return `You already filled ${cat}.`;
+        room.bidSeq = (room.bidSeq || 0) + 1;
+        room.highestBid = amount;
+        room.currentBid = amount;
+        room.highestBidder = teamIdx;
+        room.bidDeadline = Date.now() + 18000;
+        return '';
+      }
+      return 'Unknown action.';
+    }
+
+    const params = new URLSearchParams(location.search);
+    const ui = {
+      role: params.get('role') === 'stage' ? 'stage' : (params.get('role') === 'remote' || window.innerWidth <= 768 ? 'remote' : 'stage'),
+      stageTab: 'board',
+      roomCode: (params.get('room') || '').trim().toUpperCase(),
+      remoteTeamIdx: Math.max(0, parseInt(params.get('team') || '0', 10) || 0),
+      clubName: (params.get('club') || '').trim(),
+      mode: 'auto',
+      revision: 0,
+      access: { role: 'host' },
+      credentials: null,
+      roomState: null,
+      pollTimer: null,
+      clockTimer: null,
+      wheelRotation: 0,
+      lastSpinTs: 0,
+      isSpinning: false,
+      soundEnabled: true,
+      timerPaused: false,
+      pausedRemainingMs: 0,
+      autoSellEnabled: false,
+      autoSellFiredForDeadline: 0,
+      fastReveal: false,
+      chemView: false,
+      compactCards: false,
+      lastBidSeq: 0,
+      revealRunId: 0,
+      audioCtx: null,
+      channel: typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('faa_static_sync') : null
+    };
+
+    const escapeHtml = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const formatINR = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const showToast = msg => {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    };
+    const svgBadgeDataUri = code => 'data:image/svg+xml,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112"><rect width="112" height="112" rx="12" fill="#0d1626"/><text x="56" y="52" text-anchor="middle" fill="#34d399" font-size="12" font-family="sans-serif">ROOM</text><text x="56" y="74" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="bold" font-family="monospace">${escapeHtml(code)}</text></svg>`
+    );
+
+    function playCue(freq = 520, duration = 0.09) {
+      if (!ui.soundEnabled) return;
+      try {
+        ui.audioCtx = ui.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ui.audioCtx.createOscillator();
+        const gain = ui.audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.05;
+        osc.connect(gain); gain.connect(ui.audioCtx.destination);
+        osc.start(); osc.stop(ui.audioCtx.currentTime + duration);
+      } catch {}
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildLeagueScaledDeck(clubs, league = 'ALL', buffer = 1) {
+      const targetPerCat = Math.max(1, clubs + buffer);
+      const deck = [];
+      CATEGORIES.forEach((cat, catIdx) => {
+        const base = (MASTER_POOL[cat] || []).map((p, i) => ({ ...p, id: p.id || `${cat}_${i}`, category: cat }));
+        const fillers = (FILLER_POOL[cat] || []).map((p, i) => ({ ...p, id: `${cat}_fill_${i}`, category: cat }));
+        const matches = p => league === 'ALL' || (p.leagues || []).includes(league);
+        const combined = [...shuffle(base), ...shuffle(fillers)];
+        const ordered = [...combined.filter(matches), ...combined.filter(p => !matches(p))];
+        for (let i = 0; i < targetPerCat; i++) {
+          if (i < ordered.length) {
+            deck.push(ordered[i]);
+          } else {
+            deck.push({
+              id: `${cat}_buf_${i}`,
+              name: `${league === 'ALL' ? cat : league} Reserve #${i + 1 - ordered.length}`,
+              rating: 78 + ((catIdx + i) % 9),
+              category: cat,
+              leagues: [league]
+            });
+          }
+        }
+      });
+      return shuffle(deck);
+    }
+
+    function normalizeRoom(room) {
+      const bid = Number(room.currentBid ?? room.highestBid ?? 0);
+      room.highestBid = bid;
+      room.currentBid = bid;
+      room.highestBidder = room.highestBidder ?? null;
+      room.league ??= 'ALL';
+      room.unsoldQueue ??= [];
+      room.salesHistory ??= [];
+      room.snapshotStack ??= [];
+      room.log ??= [];
+      room.bidDeadline ??= 0;
+      room.teams.forEach((t, i) => {
+        t.name = (t.name || `Club ${i + 1}`).trim();
+        t.roster ??= {};
+      });
+      return room;
+    }
+
+    function createInitialState(code, clubs, budget, hostClubName, league = 'ALL') {
+      const deck = buildLeagueScaledDeck(clubs, league, 1);
+      const teams = Array.from({ length: clubs }, (_, i) => ({
+        name: i === 0 && hostClubName ? hostClubName : `Club ${i + 1}`,
+        balance: budget,
+        maxSquad: 11,
+        roster: Object.fromEntries(CATEGORIES.map(c => [c, null])),
+        optedOut: false
+      }));
+      return normalizeRoom({
+        roomCode: code, league, budget, maxSquad: 11, teams, deck,
+        unsoldQueue: [], currentIndex: 0, revealed: true, currentPlayer: deck[0] || null,
+        currentBid: 0, highestBid: 0, highestBidder: null, bidDeadline: Date.now() + 18000,
+        salesHistory: [], snapshotStack: [], log: [], spin: null
+      });
+    }
+
+    function readLocalRoom(code) {
+      try { return JSON.parse(localStorage.getItem(`faa_room_${code}`) || 'null'); } catch { return null; }
+    }
+    function writeLocalRoom(code, payload) {
+      try { localStorage.setItem(`faa_room_${code}`, JSON.stringify(payload)); } catch {}
+      ui.channel?.postMessage({ code, payload });
+    }
+
+    async function firebaseRequest(code, method = 'GET', body = null) {
+      if (!FIREBASE_DB_URL) throw new Error('NO_FIREBASE');
+      const res = await fetch(`${FIREBASE_DB_URL}/rooms/${code}.json`, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(4000)
+      });
+      if (!res.ok) throw new Error('FIREBASE_ERR');
+      return res.json();
+    }
+
+    async function apiRoomRequest(method, body) {
+      const q = new URLSearchParams();
+      if (method !== 'POST') q.set('code', ui.roomCode);
+      if (method === 'GET' && ui.revision) q.set('revision', ui.revision);
+      const res = await fetch(`/api/room?${q}`, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(2500)
+      });
+      if (res.status === 204) return null;
+      if (!res.ok) throw new Error('NO_API');
+      return res.json();
+    }
+
+    function activeBidderIndex(room) {
+      if (ui.role === 'remote') return Math.min(room.teams.length - 1, Math.max(0, ui.remoteTeamIdx));
+      return 0;
+    }
+
+    function acceptState(state, revision = null, bidders = null) {
+      const norm = normalizeRoom(structuredClone(state));
+      if (ui.roomState && (norm.bidSeq || 0) < (ui.roomState.bidSeq || 0) && norm.currentIndex === ui.roomState.currentIndex) {
+        return;
+      }
+      ui.roomState = norm;
+      if (revision !== null) ui.revision = revision;
+      if (bidders) ui.credentials = { bidders };
+      document.getElementById('roomCodeDisplay').textContent = ui.roomCode;
+      document.getElementById('roomLeagueBadge').textContent = norm.league || 'ALL';
+      document.getElementById('roomQr').src = svgBadgeDataUri(ui.roomCode);
+      const slotIdx = activeBidderIndex(norm);
+      const activeInput = document.getElementById('activeClubNameInput');
+      if (document.activeElement !== activeInput) activeInput.value = ui.clubName || norm.teams[slotIdx]?.name || '';
+      if (norm.spin?.ts && norm.spin.ts !== ui.lastSpinTs) {
+        ui.lastSpinTs = norm.spin.ts;
+        animateWheel(norm.spin.winnerIdx);
+      }
+      renderAll();
+    }
+
+    function startPolling() {
+      clearInterval(ui.pollTimer);
+      ui.pollTimer = setInterval(async () => {
+        if (!ui.roomCode || ui.mode === 'local') return;
+        try {
+          if (ui.mode === 'firebase') {
+            const payload = await firebaseRequest(ui.roomCode, 'GET');
+            if (payload?.state && (payload.revision || 0) > ui.revision) {
+              acceptState(payload.state, payload.revision, payload.bidders);
+            }
+          } else if (ui.mode === 'online') {
+            const next = await apiRoomRequest('GET');
+            if (next && next.revision > ui.revision) acceptState(next.state, next.revision, next.bidders);
+          }
+        } catch {}
+      }, 1500);
+    }
+
+    function startClock() {
+      clearInterval(ui.clockTimer);
+      ui.clockTimer = setInterval(() => {
+        const room = ui.roomState;
+        if (!room || !room.revealed || !room.currentPlayer || !room.bidDeadline || ui.timerPaused) return;
+        const sec = Math.max(0, Math.ceil((room.bidDeadline - Date.now()) / 1000));
+        document.querySelectorAll('[data-timer]').forEach(el => {
+          el.textContent = `${sec}s`;
+          el.classList.toggle('urgent', sec <= 5);
+        });
+        if (sec <= 3 && sec > 0) playCue(780, 0.04);
+        if (
+          sec === 0 &&
+          ui.autoSellEnabled &&
+          ui.role === 'stage' &&
+          room.highestBidder !== null &&
+          ui.autoSellFiredForDeadline !== room.bidDeadline
+        ) {
+          ui.autoSellFiredForDeadline = room.bidDeadline;
+          mutate(r => {
+            if (!r.revealed || !r.currentPlayer || r.highestBidder === null) return false;
+            return sellCurrentPlayer(r);
+          }, 'Auto-sold at 0s!', true);
+        }
+      }, 500);
+    }
+
+    async function createOrJoin(create) {
+      clearInterval(ui.pollTimer);
+      const clubs = parseInt(document.getElementById('teamsCountSelect').value, 10) || 2;
+      const league = document.getElementById('leagueSelect').value || 'ALL';
+      const budget = Math.max(10, parseInt(document.getElementById('budgetInput').value, 10) || 100);
+      const enteredClub = (
+        (create ? document.getElementById('createClubNameInput').value : document.getElementById('joinClubNameInput').value) ||
+        ui.clubName || ''
+      ).trim().slice(0, 32);
+      if (enteredClub) ui.clubName = enteredClub;
+
+      const code = create
+        ? Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('')
+        : ui.roomCode;
+
+      if (!roomCodePattern.test(code)) {
+        document.getElementById('lobbyStatus').textContent = 'Enter a 4-letter room code.';
+        return;
+      }
+      ui.roomCode = code;
+
+      if (FIREBASE_DB_URL) {
+        try {
+          const existing = await firebaseRequest(code, 'GET');
+          let payload = existing;
+          if (!payload || create) {
+            const state = createInitialState(code, clubs, budget, enteredClub, league);
+            payload = { revision: (existing?.revision || 0) + 1, state, bidders: state.teams.map((_, i) => `fb-${i}`) };
+            await firebaseRequest(code, 'PUT', payload);
+          } else if (enteredClub) {
+            payload.state.teams[activeBidderIndex(payload.state)].name = enteredClub;
+            payload.revision = (payload.revision || 0) + 1;
+            await firebaseRequest(code, 'PUT', payload);
+          }
+          ui.mode = 'firebase';
+          document.getElementById('syncBadge').className = 'status-badge status-live';
+          document.getElementById('syncBadgeText').textContent = `Firebase • ${code}`;
+          document.getElementById('roomHelp').textContent = 'Synced live via Firebase Realtime Database.';
+          acceptState(payload.state, payload.revision, payload.bidders);
+          startPolling(); startClock();
+          return;
+        } catch {}
+      }
+
+      if (ui.mode !== 'local') {
+        try {
+          const init = createInitialState(create ? '' : code, clubs, budget, enteredClub, league);
+          const apiRes = create ? await apiRoomRequest('POST', { state: init }) : await apiRoomRequest('GET');
+          ui.mode = 'online';
+          ui.roomCode = apiRes.state.roomCode;
+          if (enteredClub) apiRes.state.teams[activeBidderIndex(apiRes.state)].name = enteredClub;
+          document.getElementById('syncBadge').className = 'status-badge status-live';
+          document.getElementById('syncBadgeText').textContent = `Online • ${ui.roomCode}`;
+          document.getElementById('roomHelp').textContent = 'Synced via /api/room.';
+          acceptState(apiRes.state, apiRes.revision, apiRes.bidders);
+          startPolling(); startClock();
+          return;
+        } catch { ui.mode = 'local'; }
+      }
+
+      ui.mode = 'local';
+      document.getElementById('syncBadge').className = 'status-badge status-demo';
+      document.getElementById('syncBadgeText').textContent = `Local Mode • ${code}`;
+      document.getElementById('roomHelp').textContent = 'Static-host local mode (add firebase-db-url meta tag for cross-device sync).';
+
+      let stored = readLocalRoom(code);
+      if (!stored || create) {
+        const state = createInitialState(code, clubs, budget, enteredClub, league);
+        stored = { revision: 1, state, bidders: state.teams.map((_, i) => `local-${i}`) };
+        writeLocalRoom(code, stored);
+      } else if (enteredClub) {
+        stored.state.teams[activeBidderIndex(stored.state)].name = enteredClub;
+        stored.revision = (stored.revision || 1) + 1;
+        writeLocalRoom(code, stored);
+      }
+      acceptState(stored.state, stored.revision, stored.bidders);
+      startClock();
+    }
+
+    async function mutate(fn, optimisticToast = '', recordUndo = false) {
+      if (!ui.roomState) return;
+      const copy = normalizeRoom(structuredClone(ui.roomState));
+      const prevSnap = recordUndo ? structuredClone({
+        teams: copy.teams, deck: copy.deck, unsoldQueue: copy.unsoldQueue,
+        currentIndex: copy.currentIndex, revealed: copy.revealed, currentPlayer: copy.currentPlayer,
+        currentBid: copy.currentBid, highestBid: copy.highestBid, highestBidder: copy.highestBidder,
+        salesHistory: copy.salesHistory, log: copy.log
+      }) : null;
+
+      if (fn(copy) === false) return;
+      if (prevSnap) {
+        copy.snapshotStack = [...(copy.snapshotStack || []).slice(-14), prevSnap];
+      }
+
+      const nextRev = (ui.revision || 0) + 1;
+      const bidders = ui.credentials?.bidders || copy.teams.map((_, i) => `local-${i}`);
+      acceptState(copy, nextRev, bidders);
+      if (optimisticToast) showToast(optimisticToast);
+
+      if (ui.mode === 'firebase') {
+        try { await firebaseRequest(ui.roomCode, 'PUT', { revision: nextRev, state: copy, bidders }); }
+        catch { showToast('Firebase write queued — local state kept'); }
+        return;
+      }
+      if (ui.mode === 'online') {
+        try {
+          const res = await apiRoomRequest('PATCH', { state: copy, revision: nextRev });
+          if (res?.state) acceptState(res.state, res.revision || nextRev, res.bidders);
+          return;
+        } catch {}
+      }
+      writeLocalRoom(ui.roomCode, { revision: nextRev, state: copy, bidders });
+    }
+
+    function placeQuickBid(increment) {
+      if (!ui.roomState) return;
+      const idx = activeBidderIndex(ui.roomState);
+      const inc = Number(increment) || 1;
+      const nextAmount = Number(ui.roomState.currentBid ?? ui.roomState.highestBid ?? 0) + inc;
+      mutate(room => {
+        const err = applyBidderAction(room, idx, {
+          type: 'bid', amount: nextAmount, clubName: ui.clubName || room.teams[idx]?.name
+        });
+        if (err) { showToast(err); return false; }
+        playCue(640, 0.08);
+      }, `Bid +${inc} → ${formatINR(nextAmount)} (${ui.roomState.teams[idx]?.name || `Club ${idx + 1}`})`);
+    }
+
+    ui.channel?.addEventListener('message', ev => {
+      if (ev.data?.code === ui.roomCode && ev.data?.payload?.revision > ui.revision) {
+        acceptState(ev.data.payload.state, ev.data.payload.revision, ev.data.payload.bidders);
+      }
+    });
+
+    function computeStatsAndOdds(teams) {
+      const stats = teams.map(t => {
+        const list = CATEGORIES.map(c => t.roster?.[c]).filter(Boolean);
+        const leagueCounts = {};
+        list.forEach(p => (p.leagues || []).forEach(l => { leagueCounts[l] = (leagueCounts[l] || 0) + 1; }));
+        const links = Object.values(leagueCounts);
+        const maxLink = Math.max(0, ...links);
+        const multiLinkBonus = links.filter(n => n >= 3).reduce((acc, n) => acc + (n - 2) * 2.2, 0);
+        const roomFitCount = list.filter(p => (p.leagues || []).includes(ui.roomState?.league || 'ALL')).length;
+        const fitBonus = ui.roomState?.league && ui.roomState.league !== 'ALL' ? roomFitCount * 1.1 : 0;
+        const chemBonus = +(multiLinkBonus + fitBonus).toFixed(1);
+        const avg = list.length ? list.reduce((s, p) => s + p.rating, 0) / list.length : 0;
+        const strength = list.length ? Math.max(10, list.length * avg * 0.65 + list.length * 4 + chemBonus) : 1;
+        return { count: list.length, avg, chemBonus, strength };
+      });
+      const maxS = Math.max(...stats.map(s => s.strength));
+      const exps = stats.map(s => Math.exp((s.strength - maxS) / 18));
+      const sum = exps.reduce((a, b) => a + b, 0) || 1;
+      const exact = exps.map(e => e / sum);
+      return { stats, exact, rounded: exact.map(p => +(p * 100).toFixed(1)) };
+    }
+
+    function drawWheel(teams, exact, rounded) {
+      const canvas = document.getElementById('wheelCanvas');
+      if (!canvas) return;
+      const size = 340;
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2, cy = size / 2, r = size / 2 - 8;
+      ctx.clearRect(0, 0, size, size);
+      let angle = ui.wheelRotation;
+      teams.forEach((t, i) => {
+        const slice = exact[i] * Math.PI * 2;
+        const c = PALETTE[i % PALETTE.length];
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, angle, angle + slice); ctx.closePath();
+        ctx.fillStyle = c.hex; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#060b14'; ctx.stroke();
+        if (slice > 0.22) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle + slice / 2);
+          ctx.textAlign = 'right'; ctx.fillStyle = '#04130d'; ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(`${t.name.slice(0, 9)} ${rounded[i].toFixed(1)}%`, r - 12, 4);
+          ctx.restore();
+        }
+        angle += slice;
+      });
+    }
+
+    function animateWheel(winnerIdx) {
+      if (!ui.roomState || ui.isSpinning) return;
+      ui.isSpinning = true;
+      const teams = ui.roomState.teams;
+      const { exact, rounded } = computeStatsAndOdds(teams);
+      let startFrac = 0;
+      for (let i = 0; i < winnerIdx; i++) startFrac += exact[i];
+      const desired = (-Math.PI / 2) - ((startFrac + exact[winnerIdx] / 2) * Math.PI * 2);
+      const startRot = ui.wheelRotation % (Math.PI * 2);
+      const target = startRot + Math.PI * 2 * 6 + (((desired - startRot) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const t0 = performance.now();
+      const dur = 3400;
+      function step(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        ui.wheelRotation = startRot + (target - startRot) * (1 - Math.pow(1 - t, 3));
+        drawWheel(teams, exact, rounded);
+        if (t < 1) requestAnimationFrame(step);
+        else {
+          ui.isSpinning = false;
+          playCue(880, 0.22);
+          const banner = document.getElementById('winnerBanner');
+          banner.textContent = `🏆 Winner: ${teams[winnerIdx]?.name || 'Club'} (${rounded[winnerIdx].toFixed(1)}%)`;
+          banner.classList.remove('hidden');
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function renderAll() {
+      const room = ui.roomState;
+      document.getElementById('lobbyView').classList.toggle('hidden', Boolean(room));
+      document.getElementById('roomPanel').classList.toggle('hidden', !room);
+      document.getElementById('roleSwitch').classList.toggle('hidden', !room);
+      document.getElementById('homeBtn').classList.toggle('hidden', !room);
+      if (!room) return;
+
+      document.getElementById('stageView').classList.toggle('hidden', ui.role !== 'stage');
+      document.getElementById('remoteView').classList.toggle('hidden', ui.role !== 'remote');
+      document.getElementById('undoSaleBtn').disabled = !(room.snapshotStack && room.snapshotStack.length);
+
+      const rem = Math.max(0, (room.deck?.length || 0) - (room.currentIndex || 0));
+      document.getElementById('remainingCountPill').textContent = `${rem} left`;
+      document.getElementById('unsoldCountPill').textContent = `${room.unsoldQueue?.length || 0} unsold`;
+
+      const p = room.currentPlayer;
+      const bid = Number(room.currentBid ?? room.highestBid ?? 0);
+      const leaderName = room.highestBidder !== null && room.teams[room.highestBidder]
+        ? room.teams[room.highestBidder].name : 'No bids yet';
+      const sec = room.bidDeadline ? Math.max(0, Math.ceil((room.bidDeadline - Date.now()) / 1000)) : 18;
+
+      const spotHtml = !room.revealed || !p
+        ? '<div class="spotlight-name">🔒 Blind Lock Active</div><div style="font-size:0.78rem; color:var(--text-muted);">Click Reveal Next Blind Player.</div>'
+        : `<div class="pills">
+             <span class="pill pill-cat">${CATEGORY_ICONS[p.category] || ''} ${escapeHtml(p.category)}</span>
+             <span class="pill pill-ovr">OVR ${escapeHtml(p.rating)}</span>
+             <span class="pill pill-league">${escapeHtml((p.leagues || [room.league]).join('/'))}</span>
+             <span class="timer-pill ${sec <= 5 ? 'urgent' : ''}" data-timer>${sec}s</span>
+           </div>
+           <div class="spotlight-name">${escapeHtml(p.name)}</div>
+           <div class="bid-banner">
+             <div><div style="font-size:0.65rem; color:var(--text-muted);">CURRENT BID</div><div class="bid-val">${formatINR(bid)}</div></div>
+             <div style="text-align:right;"><div style="font-size:0.65rem; color:var(--text-muted);">BIDDER</div><div style="font-weight:800; color:#6ee7b7;">${escapeHtml(leaderName)}</div></div>
+           </div>`;
+
+      document.getElementById('stageSpotlight').innerHTML = spotHtml;
+      document.getElementById('remoteSpotlight').innerHTML = spotHtml;
+
+      document.getElementById('stageTeamsGrid').innerHTML = room.teams.map((t, i) => {
+        const c = PALETTE[i % PALETTE.length];
+        const filled = CATEGORIES.filter(cat => t.roster?.[cat]).length;
+        return `
+          <div class="team-card ${room.highestBidder === i ? 'leader' : ''}">
+            <div class="team-top">
+              <div style="display:flex; align-items:center; gap:7px; font-weight:900;">
+                <span class="team-dot" style="background:${c.hex};"></span>
+                <span>${escapeHtml(t.name)}</span>
+                ${t.optedOut ? '<span class="pill pill-out">OPTED OUT</span>' : ''}
+              </div>
+              <div style="text-align:right;">
+                <div style="color:var(--emerald-light); font-weight:900;">${formatINR(t.balance)}</div>
+                <div style="font-size:0.66rem; color:var(--text-muted);">${filled}/11 XI</div>
+              </div>
+            </div>
+            <div class="pitch-mini">
+              ${CATEGORIES.map(cat => {
+                const pl = t.roster?.[cat];
+                return `<div class="pitch-chip ${pl ? 'filled' : ''}">${cat}: ${pl ? escapeHtml(pl.name.split(' ').pop()) : '—'}</div>`;
+              }).join('')}
+            </div>
+            <div class="slots-grid">
+              ${CATEGORIES.map(cat => {
+                const pl = t.roster?.[cat];
+                return `<div class="slot ${pl ? 'filled' : ''}"><strong>${cat}:</strong> ${pl ? `${escapeHtml(pl.name)} <span style="color:var(--amber-light);">${pl.rating}</span>${pl.isAuto ? '<span class="pill-auto">AUTO</span>' : ''}` : 'Open'}</div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('stageLogBody').innerHTML = (room.log || []).slice().reverse().map((e, i) =>
+        `<tr><td>${(room.log || []).length - i}</td><td><strong>${escapeHtml(e.player)}</strong></td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.event)}</td><td style="text-align:right; color:var(--amber-light);">${e.price ? formatINR(e.price) : '—'}</td></tr>`).join('');
+
+      const bidders = ui.credentials?.bidders || room.teams.map((_, i) => `local-${i}`);
+      document.getElementById('inviteHelp').textContent = 'Share each club link so friends can bid from their phones with their club name.';
+      document.getElementById('invitesGrid').innerHTML = room.teams.map((t, i) => {
+        const u = roomLink(location.origin, ui.roomCode);
+        u.searchParams.set('role', 'remote'); u.searchParams.set('team', i);
+        u.searchParams.set('club', t.name);
+        u.hash = `invite=${encodeURIComponent(bidders[i])}`;
+        return `<div class="invite-card"><strong>${escapeHtml(t.name)}</strong><input class="input-box" readonly value="${escapeHtml(u.href)}" /></div>`;
+      }).join('');
+
+      const { stats, exact, rounded } = computeStatsAndOdds(room.teams);
+      document.getElementById('stackedOddsBar').innerHTML = room.teams.map((t, i) =>
+        `<div class="stacked-seg" style="width:${rounded[i]}%; background:${PALETTE[i % PALETTE.length].hex};">${rounded[i] >= 8 ? rounded[i].toFixed(1) + '%' : ''}</div>`).join('');
+      document.getElementById('oddsTableBody').innerHTML = room.teams.map((t, i) =>
+        `<tr><td style="font-weight:800; color:${PALETTE[i % PALETTE.length].light};">${escapeHtml(t.name)}</td><td>${stats[i].count}/11</td><td>${stats[i].count ? stats[i].avg.toFixed(1) : '—'}</td><td>+${stats[i].chemBonus.toFixed(1)}</td><td>${stats[i].strength.toFixed(1)}</td><td style="text-align:right; font-weight:900;">${rounded[i].toFixed(1)}%</td></tr>`).join('');
+      drawWheel(room.teams, exact, rounded);
+
+      const sel = document.getElementById('remoteTeamSelect');
+      sel.innerHTML = room.teams.map((t, i) => `<option value="${i}" ${i === ui.remoteTeamIdx ? 'selected' : ''}>${escapeHtml(t.name)} (Slot ${i + 1})</option>`).join('');
+      const team = room.teams[ui.remoteTeamIdx] || room.teams[0];
+      document.getElementById('remoteBalance').textContent = formatINR(team.balance);
+      document.getElementById('remoteChecklist').innerHTML = CATEGORIES.map(cat =>
+        `<span class="req-badge ${team.roster?.[cat] ? 'filled' : ''}">${team.roster?.[cat] ? '✓' : '•'} ${cat}</span>`).join('');
+      document.getElementById('remoteSquadGrid').innerHTML = CATEGORIES.map(cat =>
+        `<div class="slot ${team.roster?.[cat] ? 'filled' : ''}"><strong>${cat}:</strong> ${team.roster?.[cat] ? escapeHtml(team.roster[cat].name) : 'Open'}</div>`).join('');
+    }
+
+
+    function savePrefs() {
+      try {
+        localStorage.setItem('faa_prefs', JSON.stringify({
+          soundEnabled: ui.soundEnabled,
+          autoSellEnabled: ui.autoSellEnabled,
+          fastReveal: ui.fastReveal,
+          chemView: ui.chemView,
+          compactCards: ui.compactCards,
+          clubName: ui.clubName
+        }));
+      } catch {}
+    }
+    (function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem('faa_prefs') || 'null');
+        if (!p) return;
+        if (typeof p.soundEnabled === 'boolean') ui.soundEnabled = p.soundEnabled;
+        if (typeof p.autoSellEnabled === 'boolean') ui.autoSellEnabled = p.autoSellEnabled;
+        if (typeof p.fastReveal === 'boolean') ui.fastReveal = p.fastReveal;
+        if (typeof p.chemView === 'boolean') ui.chemView = p.chemView;
+        if (typeof p.compactCards === 'boolean') ui.compactCards = p.compactCards;
+        if (!ui.clubName && p.clubName) ui.clubName = p.clubName;
+      } catch {}
+    })();
+
+    function runSideSlamReveal() {
+      if (!ui.roomState) return;
+      const runId = ++ui.revealRunId;
+      const stage = document.getElementById('matchdaySlamStage');
+      const table = document.getElementById('oddsTableBody')?.closest('table');
+      const { stats, exact, rounded } = computeStatsAndOdds(ui.roomState.teams);
+      stage.innerHTML = '';
+
+      const chips = [];
+      ui.roomState.teams.forEach((t, i) => {
+        if (stats[i].chemBonus > 0) {
+          chips.push({ text: `${t.name} +${stats[i].chemBonus.toFixed(1)} CHEM`, cls: 'bonus-chem', side: i % 2 === 0 ? 'slam-left' : 'slam-right', freq: 560 });
+        }
+      });
+      chips.push({ text: `OVR LOCKED • ${ui.roomState.league || 'ALL'}`, cls: 'bonus-lock', side: 'slam-left', freq: 820 });
+
+      const stepDelay = ui.fastReveal ? 90 : 340;
+      chips.forEach((ch, idx) => {
+        setTimeout(() => {
+          if (runId !== ui.revealRunId) return;
+          const el = document.createElement('span');
+          el.className = `bonus-chip ${ch.cls} ${ch.side}`;
+          el.textContent = ch.text;
+          stage.appendChild(el);
+          playCue(ch.freq, 0.08);
+          if (table) {
+            table.classList.remove('recoil-glow');
+            void table.offsetWidth;
+            table.classList.add('recoil-glow');
+          }
+        }, idx * stepDelay);
+      });
+      drawWheel(ui.roomState.teams, exact, rounded);
+    }
+
+    document.getElementById('pauseTimerBtn').onclick = () => {
+      if (!ui.roomState) return;
+      ui.timerPaused = !ui.timerPaused;
+      if (ui.timerPaused) {
+        ui.pausedRemainingMs = Math.max(0, (ui.roomState.bidDeadline || Date.now()) - Date.now());
+      } else if (ui.pausedRemainingMs > 0) {
+        ui.roomState.bidDeadline = Date.now() + ui.pausedRemainingMs;
+      }
+      document.getElementById('pauseTimerBtn').textContent = ui.timerPaused ? '▶ Resume Clock' : '⏸ Pause Clock';
+      showToast(ui.timerPaused ? 'Timer paused' : 'Timer resumed');
+    };
+    document.getElementById('replayRevealBtn').onclick = runSideSlamReveal;
+    document.getElementById('fastRevealBtn').onclick = () => {
+      ui.fastReveal = !ui.fastReveal;
+      document.getElementById('fastRevealBtn').textContent = ui.fastReveal ? '⏩ Fast Reveal: On' : '⏩ Fast Reveal: Off';
+      savePrefs();
+    };
+    document.getElementById('chemViewBtn').onclick = () => {
+      ui.chemView = !ui.chemView;
+      document.getElementById('stageTeamsGrid').classList.toggle('chem-highlight', ui.chemView);
+    syncRoleButtons();
+      savePrefs();
+    };
+    document.getElementById('compactCardsBtn').onclick = () => {
+      ui.compactCards = !ui.compactCards;
+      document.body.classList.toggle('compact-stage', ui.compactCards);
+      savePrefs();
+    };
+
+    document.getElementById('soundToggleBtn').onclick = () => {
+      ui.soundEnabled = !ui.soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = ui.soundEnabled ? '🔊 Sound On' : '🔇 Muted';
+      savePrefs();
+    };
+    document.getElementById('autoSellToggleBtn').onclick = () => {
+      ui.autoSellEnabled = !ui.autoSellEnabled;
+      document.getElementById('autoSellToggleBtn').textContent = ui.autoSellEnabled ? '⏱ Auto-Sell: On' : '⏱ Auto-Sell: Off';
+      showToast(ui.autoSellEnabled ? 'Auto-sell at 0s enabled (host stage)' : 'Auto-sell disabled');
+      savePrefs();
+    };
+    document.getElementById('createRoomForm').onsubmit = e => { e.preventDefault(); createOrJoin(true); };
+    document.getElementById('joinRoomForm').onsubmit = e => {
+      e.preventDefault();
+      ui.roomCode = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+      createOrJoin(false);
+    };
+    document.getElementById('saveClubNameBtn').onclick = () => {
+      const val = document.getElementById('activeClubNameInput').value.trim().slice(0, 32);
+      if (!val || !ui.roomState) return;
+      ui.clubName = val;
+      mutate(r => { r.teams[activeBidderIndex(r)].name = val; }, `Bidder name updated to ${val}`);
+    };
+    document.getElementById('copyRecapBtn').onclick = () => {
+      if (!ui.roomState) return;
+      const lines = ui.roomState.teams.map(t => {
+        const players = CATEGORIES.filter(c => t.roster?.[c]).map(c => `${c}: ${t.roster[c].name} (${t.roster[c].rating})`);
+        return `${t.name} | Left: ${formatINR(t.balance)} | ${players.join(', ') || 'No signings'}`;
+      });
+      navigator.clipboard?.writeText(`Room ${ui.roomCode} (${ui.roomState.league})\n` + lines.join('\n')).then(() => showToast('Recap copied!'));
+    };
+    function syncRoleButtons() {
+      document.getElementById('roleStageBtn').classList.toggle('active-stage', ui.role === 'stage');
+      document.getElementById('roleRemoteBtn').classList.toggle('active-remote', ui.role === 'remote');
+    }
+    document.getElementById('roleStageBtn').onclick = () => { ui.role = 'stage'; syncRoleButtons(); renderAll(); };
+    document.getElementById('roleRemoteBtn').onclick = () => { ui.role = 'remote'; syncRoleButtons(); renderAll(); };
+    document.getElementById('homeBtn').onclick = () => { clearInterval(ui.pollTimer); clearInterval(ui.clockTimer); ui.roomState = null; renderAll(); };
+    document.getElementById('openBidderLinks').onclick = () => { ui.role = 'stage'; ui.stageTab = 'invites'; toggleTabs(); };
+    document.querySelectorAll('[data-stage-tab]').forEach(b => b.onclick = () => { ui.stageTab = b.dataset.stageTab; toggleTabs(); });
+    function toggleTabs() {
+      document.querySelectorAll('[data-stage-tab]').forEach(b => b.classList.toggle('active', b.dataset.stageTab === ui.stageTab));
+      document.getElementById('stageTabBoard').classList.toggle('hidden', ui.stageTab !== 'board');
+      document.getElementById('stageTabInvites').classList.toggle('hidden', ui.stageTab !== 'invites');
+      document.getElementById('stageTabWheel').classList.toggle('hidden', ui.stageTab !== 'wheel');
+    }
+    document.getElementById('copyJoinLink').onclick = () => navigator.clipboard?.writeText(roomLink(location.origin, ui.roomCode).href).then(() => showToast('Link copied'));
+    document.getElementById('copyRoomCodeBtn').onclick = () => navigator.clipboard?.writeText(ui.roomCode).then(() => showToast('Code copied'));
+
+    document.getElementById('resetAuctionBtn').onclick = () => {
+      const clubs = parseInt(document.getElementById('teamsCountSelect').value, 10) || 2;
+      const league = document.getElementById('leagueSelect').value || 'ALL';
+      const budget = Math.max(10, parseInt(document.getElementById('budgetInput').value, 10) || 100);
+      mutate(r => Object.assign(r, createInitialState(ui.roomCode, clubs, budget, ui.clubName, league)), 'Room reset & shuffled');
+    };
+
+    document.getElementById('revealNextBtn').onclick = () => mutate(r => {
+      let next = r.deck[r.currentIndex];
+      if (!next && r.unsoldQueue?.length) next = r.unsoldQueue.shift();
+      if (!next) { showToast('Deck and unsold queue finished.'); return false; }
+      ui.autoSellFiredForDeadline = 0;
+      r.currentPlayer = next; r.revealed = true; r.highestBid = 0; r.currentBid = 0; r.highestBidder = null;
+      r.bidDeadline = Date.now() + 18000;
+      r.teams.forEach(t => { t.optedOut = false; });
+    }, '', true);
+
+    function sellCurrentPlayer(r) {
+      const p = r.currentPlayer, idx = r.highestBidder;
+      if (!p || idx === null) return false;
+      const t = r.teams[idx], price = Math.max(1, Number(r.currentBid ?? r.highestBid ?? 1));
+      t.balance -= price; t.roster[p.category] = { name: p.name, rating: p.rating, leagues: p.leagues || [r.league], price, isAuto: false };
+      r.salesHistory.push({ player: p, teamIdx: idx, price });
+      r.log.push({ player: p.name, category: p.category, event: `Sold to ${t.name}`, price });
+      r.currentIndex += 1; r.revealed = false; r.currentPlayer = null; r.highestBid = 0; r.currentBid = 0; r.highestBidder = null; r.bidDeadline = 0;
+      playCue(440, 0.16);
+      return true;
+    }
+
+    document.getElementById('sellHighestBtn').onclick = () => mutate(r => sellCurrentPlayer(r), 'Player sold!', true);
+
+    document.getElementById('markUnsoldBtn').onclick = () => mutate(r => {
+      if (!r.currentPlayer) return false;
+      r.unsoldQueue.push(r.currentPlayer);
+      r.log.push({ player: r.currentPlayer.name, category: r.currentPlayer.category, event: 'Unsold (queued)', price: 0 });
+      r.currentIndex += 1; r.revealed = false; r.currentPlayer = null; r.highestBid = 0; r.currentBid = 0; r.highestBidder = null; r.bidDeadline = 0;
+    }, 'Moved to unsold round', true);
+
+    document.getElementById('undoSaleBtn').onclick = () => mutate(r => {
+      const snap = r.snapshotStack?.pop();
+      if (!snap) return false;
+      Object.assign(r, snap);
+    }, 'Undid last action');
+
+    document.getElementById('autoFillBtn').onclick = () => mutate(r => {
+      r.teams.forEach(t => CATEGORIES.forEach(c => {
+        if (!t.roster[c]) {
+          const pool = FILLER_POOL[c] || [{ name: `Reserve ${c}`, rating: 82, leagues: [r.league] }];
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          t.roster[c] = { name: pick.name, rating: Math.min(89, pick.rating), leagues: pick.leagues, price: 0, isAuto: true };
+        }
+      }));
+    }, 'Filled open XI slots (<90 OVR)', true);
+
+    document.getElementById('spinWheelBtn').onclick = () => mutate(r => {
+      const { exact } = computeStatsAndOdds(r.teams);
+      const roll = Math.random();
+      let acc = 0, winnerIdx = exact.length - 1;
+      for (let i = 0; i < exact.length; i++) { acc += exact[i]; if (roll <= acc) { winnerIdx = i; break; } }
+      r.spin = { winnerIdx, ts: Date.now() };
+    });
+
+    document.getElementById('remoteTeamSelect').onchange = e => { ui.remoteTeamIdx = +e.target.value || 0; ui.clubName = ''; renderAll(); };
+    document.querySelectorAll('[data-quick-bid]').forEach(btn => btn.onclick = () => placeQuickBid(btn.dataset.quickBid));
+
+    document.getElementById('remotePlaceBidBtn').onclick = () => {
+      const amount = parseInt(document.getElementById('remoteCustomBid').value, 10);
+      if (isNaN(amount) || amount < 1) { showToast('Enter a valid bid.'); return; }
+      if (!ui.roomState) return;
+      const idx = activeBidderIndex(ui.roomState);
+      mutate(r => {
+        const err = applyBidderAction(r, idx, { type: 'bid', amount, clubName: ui.clubName || r.teams[idx]?.name });
+        if (err) { showToast(err); return false; }
+        playCue(640, 0.08);
+      }, `Bid placed: ${formatINR(amount)}`);
+    };
+
+    document.getElementById('remoteOptOutBtn').onclick = () => {
+      if (!ui.roomState) return;
+      const idx = activeBidderIndex(ui.roomState);
+      mutate(r => {
+        const t = r.teams[idx];
+        if (!t) return false;
+        applyBidderAction(r, idx, { type: 'optOut', optedOut: !t.optedOut });
+      });
+    };
+
+    document.getElementById('soundToggleBtn').textContent = ui.soundEnabled ? '🔊 Sound On' : '🔇 Muted';
+    document.getElementById('autoSellToggleBtn').textContent = ui.autoSellEnabled ? '⏱ Auto-Sell: On' : '⏱ Auto-Sell: Off';
+    document.getElementById('fastRevealBtn').textContent = ui.fastReveal ? '⏩ Fast Reveal: On' : '⏩ Fast Reveal: Off';
+    document.body.classList.toggle('compact-stage', ui.compactCards);
+    document.getElementById('stageTeamsGrid').classList.toggle('chem-highlight', ui.chemView);
+    syncRoleButtons();
+    if (roomCodePattern.test(ui.roomCode)) {
+      document.getElementById('roomCodeInput').value = ui.roomCode;
+      if (ui.clubName) document.getElementById('joinClubNameInput').value = ui.clubName;
+      createOrJoin(false);
+    }
+  </script>
+</body>
+</html>
